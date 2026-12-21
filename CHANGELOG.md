@@ -6,6 +6,7 @@ What changed in each Homedroid release, newest first. Each release also has full
 ## Unreleased
 
 - New module "Local hostname (mDNS)": announces homedroid.local on your Wi-Fi so http://homedroid.local:8800 opens without the IP. Change the name in `/var/lib/homedroid-hostname/name`.
+- With that module installed, Caddy also serves the dashboard at `http://<name>.local:8080`; with the root "Standard ports" feature on, `http://<name>.local/` (port 80) opens the dashboard. Other hosts still get `~/www`.
 - Mail server (Stalwart) module now installs Stalwart 1.3.2 (the pinned 1.2.0 download was removed upstream, so the install failed with HTTP 404).
 
 ## Homedroid Plus 2.0.1.1 (fork of Homedroid 2.0.1)

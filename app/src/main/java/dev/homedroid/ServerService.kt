@@ -455,6 +455,7 @@ class ServerService : Service() {
         refreshAlpine(paths, alpine)
         val cfg = Config(this)
         val gated = syncDomainsAndGate(paths, alpine, cfg)
+        runCatching { HostnameProxy(paths, alpine, Apps(this, paths)).refresh(sv) }
         val desired = Services.enabled(this, paths, cfg, skipAppIds = gated + PausedApps.snapshot())
         val plan = sv.reconcile(desired, forceRestart, Services.startWaits(this, paths, cfg, skipAppIds = gated + PausedApps.snapshot()))
         Root.get(this).refresh()
