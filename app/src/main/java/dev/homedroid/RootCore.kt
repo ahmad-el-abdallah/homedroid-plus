@@ -16,7 +16,7 @@ object RootCore {
      * file is there, so a missing file doesn't prove a phone has no root; [State.UNAVAILABLE] is
      * only a hint and the switch stays usable.
      */
-    val SU_PATHS = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/debug_ramdisk/su", "/su/bin/su", "/vendor/bin/su")
+    val SU_PATHS = listOf("/system/bin/su", "/system/xbin/su", "/sbin/su", "/debug_ramdisk/su", "/su/bin/su", "/vendor/bin/su", "/system_ext/bin/su")
 
     /** Wait this long for the first `su` call: long enough for the user to answer the root manager's prompt. */
     const val GRANT_TIMEOUT_MS = 30_000L
