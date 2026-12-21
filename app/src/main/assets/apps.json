@@ -570,7 +570,7 @@
     "update": {
       "kind": "stamp",
       "file": "/usr/local/share/stalwart.version",
-      "target": "1.2.0/2.0.0"
+      "target": "1.3.2/2.0.0"
     }
   },
   {
