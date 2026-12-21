@@ -234,6 +234,7 @@ To use a self-hosted Headscale server instead of Tailscale's own, enter its `htt
 | IPCam | Live camera, photos, motion clips, microphone and spoken announcements | 8800 |
 | Local AI | llama.cpp, chat, routines, OpenAI-compatible API at `/v1` | 8090 |
 | AdGuard Home | DNS filtering, blocklists and query logs | UI 3000, DNS 1053 |
+| Local hostname (mDNS) | 20–30 MB | low | Idle most of the time; it only answers name lookups on your Wi-Fi. |
 | Eclipse Mosquitto | Password-protected MQTT broker for Home Assistant and other smart home devices | 18830 |
 | Network tools | Discovery, ping, traceroute, DNS, nmap, HTTP checks, whois, speed tests | 8800 |
 | Wake on LAN | Magic packets for saved computers | 8800 |

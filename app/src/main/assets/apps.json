@@ -1352,5 +1352,29 @@
       "username": "admin@homedroid.local",
       "passwordFile": "@data/brightbean/.homedroid-password"
     }
+  },
+  {
+    "id": "hostname",
+    "name": "Local hostname (mDNS)",
+    "description": "Makes the phone reachable as homedroid.local on your Wi-Fi, so you can open http://homedroid.local:8800 instead of an IP address. Change the name in /var/lib/homedroid-hostname/name.",
+    "port": 18353,
+    "size": "≈ 20 MB",
+    "openable": false,
+    "install": "apk add --no-cache py3-zeroconf python3\nmkdir -p /var/lib/homedroid-hostname /usr/local/bin\n[ -s /var/lib/homedroid-hostname/name ] || echo homedroid > /var/lib/homedroid-hostname/name\ncat > /usr/local/bin/homedroid-mdns <<'PY'\n#!/usr/bin/env python3\n# Homedroid: announces <name>.local on the LAN (mDNS) so http://<name>.local:8800 reaches this phone.\n# The name is the first line of /var/lib/homedroid-hostname/name (default: homedroid).\nimport socket, threading, time\nfrom zeroconf import IPVersion, ServiceInfo, Zeroconf\n\nPORT = 18353  # idle TCP port, so Homedroid can see the service is up\n\n\ndef name():\n    try:\n        n = open(\"/var/lib/homedroid-hostname/name\").read().strip().lower()\n    except OSError:\n        n = \"\"\n    ok = n and len(n) <= 63 and all(c.isalnum() or c == \"-\" for c in n) and n[0] != \"-\" and n[-1] != \"-\"\n    return n if ok else \"homedroid\"\n\n\ndef lan_ip():\n    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)\n    try:\n        s.connect((\"192.168.255.255\", 9))\n        return s.getsockname()[0]\n    finally:\n        s.close()\n\n\ndef idle():\n    srv = socket.socket()\n    srv.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)\n    srv.bind((\"127.0.0.1\", PORT))\n    srv.listen(4)\n    while True:\n        srv.accept()[0].close()\n\n\nthreading.Thread(target=idle, daemon=True).start()\nzc = Zeroconf(ip_version=IPVersion.V4Only)\ninfo = None\ncur = None\nwhile True:\n    try:\n        ip, n = lan_ip(), name()\n    except OSError:\n        ip, n = None, None  # no network right now\n    if ip and (ip, n) != cur:\n        if info:\n            zc.unregister_service(info)\n        info = ServiceInfo(\"_http._tcp.local.\", n + \"._http._tcp.local.\", 8800,\n                           addresses=[socket.inet_aton(ip)], server=n + \".local.\")\n        zc.register_service(info, allow_name_change=True)\n        cur = (ip, n)\n        print(\"announcing\", n + \".local ->\", ip, flush=True)\n    time.sleep(15)\nPY\nchmod 755 /usr/local/bin/homedroid-mdns",
+    "uninstall": "apk del py3-zeroconf; rm -f /usr/local/bin/homedroid-mdns",
+    "data": [
+      "/var/lib/homedroid-hostname"
+    ],
+    "run": [
+      "/usr/bin/python3",
+      "/usr/local/bin/homedroid-mdns"
+    ],
+    "update": {
+      "kind": "apk",
+      "packages": [
+        "py3-zeroconf",
+        "python3"
+      ]
+    }
   }
 ]
