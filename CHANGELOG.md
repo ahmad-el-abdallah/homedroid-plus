@@ -3,6 +3,10 @@
 What changed in each Homedroid release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/sudiptacmd/homedroid/releases).
 
+## Unreleased
+
+- Mail server (Stalwart) module now installs Stalwart 1.3.2 (the pinned 1.2.0 download was removed upstream, so the install failed with HTTP 404).
+
 ## Homedroid Plus 2.0.1.1 (fork of Homedroid 2.0.1)
 
 Unofficial fork by ahmad-el-abdallah; see the README. Not part of upstream's release history.

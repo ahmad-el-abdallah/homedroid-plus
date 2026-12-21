@@ -175,3 +175,6 @@ When changing `apps.json`, `media-stack.sh`, or module endpoints:
    against the upstream default branch with `gh pr create --body-file <path>`. Include the issue
    reference, setup and storage choices, test results, resource measurements and screenshot
    attachments in the description. Check the published description and changed-files list.
+
+## Pushing to GitHub
+- After every confirmed edit, ask the owner whether to push to GitHub (remote `plus` only, never `origin`).
