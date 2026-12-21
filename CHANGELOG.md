@@ -3,6 +3,15 @@
 What changed in each Homedroid release, newest first. Each release also has fuller notes in
 [`docs/releases`](docs/releases) and on the [releases page](https://github.com/sudiptacmd/homedroid/releases).
 
+## Homedroid Plus 2.0.1.1 (fork of Homedroid 2.0.1)
+
+Unofficial fork by ahmad-el-abdallah; see the README. Not part of upstream's release history.
+
+- Debian shell: a third shell in Terminal & SSH, installed on first use (official `debian` image, pinned), and a `debian` command over SSH.
+- Installs beside the official Homedroid (`dev.homedroid.plus`, "Homedroid Plus"); `-Pvariant=dev` builds a separate "Homedroid Dev".
+- The in-app updater checks this fork's releases, not upstream's.
+- Root features also find `su` at `/system_ext/bin/su` (Magisk on some ROMs).
+
 ## Unreleased
 
 - New module: Node-RED (`nodered/node-red:5.0.10-minimal`, port 1880), with an admin login set up before the port opens and telemetry off.

@@ -28,7 +28,7 @@ test('estimates are filled in and CPU is low, medium or high', () => {
   }
 });
 
-for (const [file, label] of [['README.md', 'README'], ['site/index.html', 'website']]) {
+for (const [file, label] of [['docs/upstream/README.md', 'README'], ['site/index.html', 'website']]) {
   test(`the ${label} shows the same figures`, () => {
     const text = fs.readFileSync(file, 'utf8').replace(/&amp;/g, '&');
     for (const id of ids) {
