@@ -121,8 +121,9 @@ class Alpine(private val ctx: Context, private val paths: Paths) {
 
     /** Updates the startup file read by new Terminal and SSH sessions. */
     fun refreshShellRc() {
-        if (installed) paths.writeShellRc(shellCommand(), shellPrefix())
-        else paths.writeShellRc(null, null)
+        val debian = Debian(paths, this).rcFunction()
+        if (installed) paths.writeShellRc(shellCommand(), shellPrefix(), debian)
+        else paths.writeShellRc(null, null, debian)
     }
 
     /** Downloads and unpacks the minirootfs if needed, then refreshes per-boot config. */

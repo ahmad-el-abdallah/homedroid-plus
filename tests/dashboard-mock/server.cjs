@@ -772,6 +772,10 @@ function createMockServer({log = console.warn, jobStepMs = 350, delayMs = 800, s
       if (method === 'POST' && s[2] === 'redeploy') { const d = need(p.deploys.find(x => x.id === s[1])); return send(res, job(p, `Deploying ${d.name}`, () => { d.commit = F.hex(40); d.error = null; F.bump(p, 'deploy-' + d.id); })); }
       if (method === 'DELETE' && s.length === 2) { need(p.deploys.find(x => x.id === s[1])); p.deploys = p.deploys.filter(x => x.id !== s[1]); return send(res, ok); }
     }
+    if (s[0] === 'ssh' && s.length === 2 && s[1] === 'debian') {
+      if (method === 'GET') return send(res, {installed: !!p.ssh.debian});
+      if (method === 'POST') { return send(res, job(p, 'Installing Debian', () => { p.ssh.debian = true; })); }
+    }
     if (s[0] === 'ssh' && s.length === 2 && ['keys', 'sessions', 'history'].includes(s[1])) {
       const key = s[1];
       if (method === 'GET') return send(res, p.ssh[key]);

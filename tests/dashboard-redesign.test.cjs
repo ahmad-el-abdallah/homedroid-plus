@@ -30,6 +30,21 @@ test('SSH command and setup guides use the selected phone port', async () => {
   const tunnel = vm.runInContext('GUIDES.tunnel.steps.at(-1).html()', context); // ext is needed by this step
   assert.match(tunnel, /port 2222/);
 });
+test('the terminal offers Debian and installs it on first use', async () => {
+  assert.match(html, /data-act="termKind" data-kind="debian"/);
+  assert.match(script, /term\.kind === 'debian' \? '&debian=1'/);
+  const start = script.indexOf('async function ensureDebian()');
+  const body = script.slice(start, script.indexOf('function termStop()', start));
+  const calls = [];
+  const make = installed => vm.createContext({api: async (p, o) => { calls.push([p, o?.method || 'GET']); return {installed}; },
+    ask: async () => ({}), run: async promise => { await promise; return true; }});
+  const done = make(true); vm.runInContext(body, done);
+  assert.equal(await vm.runInContext('ensureDebian()', done), true);
+  calls.length = 0;
+  const ctx = make(false); vm.runInContext(body, ctx);
+  assert.equal(await vm.runInContext('ensureDebian()', ctx), false);
+  assert.deepEqual(calls, [['ssh/debian', 'GET'], ['ssh/debian', 'POST']]);
+});
 test('the Mosquitto card localizes connection details and reads them on demand', async () => {
   const start = script.indexOf('// ---- Modules');
   const end = script.indexOf('const findMod =', start);

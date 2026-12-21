@@ -24,7 +24,7 @@ class Dashboard(private val ctx: Context) {
     private val deployApi = DeployApi(ctx, paths)
     private val alpine = Alpine(ctx, paths)
     private val files = FileBrowser(ctx, paths)
-    private val ssh = SshAdmin(paths, alpine)
+    private val ssh = SshAdmin(paths, alpine, Debian(paths, alpine))
     private val auth = AuthSecurity(cfg.dashboardAuth, persist = { cfg.dashboardAuth = it })
     // Room for live views and downloads forwarded to other phones, which hold a thread each.
     private val http = Http(cfg.dashboardPort, threads = 32, handler = ::handle)

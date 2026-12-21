@@ -65,16 +65,17 @@ object Terminal {
         val cols = r.query["cols"]?.toIntOrNull() ?: 80
         val rows = r.query["rows"]?.toIntOrNull() ?: 24
         val alpine = r.query["alpine"] == "1"
+        val debian = r.query["debian"] == "1"
         val accept = Base64.getEncoder().encodeToString(MessageDigest.getInstance("SHA-1").digest((key + GUID).toByteArray()))
         return Response(
             101, ByteArray(0), "",
             mapOf("Upgrade" to "websocket", "Connection" to "Upgrade", "Sec-WebSocket-Accept" to accept),
-            upgrade = { input, output -> relay(input, output, cols, rows, alpine, r.remote) },
+            upgrade = { input, output -> relay(input, output, cols, rows, alpine, r.remote, debian) },
             upgradeAuthorized = authorized,
         )
     }
 
-    private fun relay(input: InputStream, output: OutputStream, cols: Int, rows: Int, alpine: Boolean, ip: String) {
+    private fun relay(input: InputStream, output: OutputStream, cols: Int, rows: Int, alpine: Boolean, ip: String, debian: Boolean = false) {
         val ws = WebSocket(input, output)
         val shell = try {
             Socket().apply { connect(InetSocketAddress("127.0.0.1", port()), 3000) }
@@ -89,6 +90,13 @@ object Terminal {
             val hello = JSONObject().put("token", token).put("cols", cols).put("rows", rows).put("alpine", alpine).put("ip", ip)
             toShell.write((hello.toString() + "\n").toByteArray())
             toShell.flush()
+            // sshd only knows the phone shell and Alpine, so Debian is the phone shell told to run
+            // the `debian` function (see Paths.writeShellRc) and then end the session. The pty holds the input until the shell reads it.
+            if (debian) {
+                val cmd = "debian; exit\r".toByteArray()
+                toShell.writeByte(0); toShell.writeShort(cmd.size); toShell.write(cmd)
+                toShell.flush()
+            }
             // Shell output to the browser, on its own thread.
             val pump = Thread({
                 val buf = ByteArray(16 * 1024)

@@ -1651,6 +1651,7 @@ html[data-skin^="el-capitane"] * { scrollbar-width: thin; scrollbar-color: color
           <div class="seg" role="group" aria-label="Shell">
             <button data-act="termKind" data-kind="phone" aria-pressed="true">Phone shell</button>
             <button data-act="termKind" data-kind="alpine" aria-pressed="false">Alpine Linux</button>
+            <button data-act="termKind" data-kind="debian" aria-pressed="false">Debian</button>
           </div>
           <span class="hint" id="termState">Not connected</span>
           <div class="grow"></div>
@@ -2171,6 +2172,11 @@ const DASH_ROWS = [
   ['Shell', 'Shell', 'الطرفية', 'Оболочка'],
   ['Phone shell', 'Shell do celular', 'طرفية الهاتف', 'Оболочка телефона'],
   ['Alpine Linux', 'Alpine Linux', 'Alpine Linux', 'Alpine Linux'],
+  ['Debian', 'Debian', 'Debian', 'Debian'],
+  ['Connected to Debian', 'Conectado ao Debian', 'متصل بـ Debian', 'Подключено к Debian'],
+  ['Install Debian?', 'Instalar o Debian?', 'تثبيت Debian؟', 'Установить Debian?'],
+  ['Debian is downloaded once (about 30 MB, 100 MB on disk) and then runs next to Alpine. The install runs as a job; connect again when it is done.', 'O Debian é baixado uma vez (cerca de 30 MB, 100 MB em disco) e roda ao lado do Alpine. A instalação roda como uma tarefa; conecte de novo quando terminar.', 'يُنزَّل Debian مرة واحدة (حوالي 30 ميغابايت، و100 ميغابايت على القرص) ثم يعمل بجانب Alpine. يعمل التثبيت كمهمة؛ اتصل مجددًا عند انتهائه.', 'Debian скачивается один раз (около 30 МБ, 100 МБ на диске) и работает рядом с Alpine. Установка идёт как задача; подключитесь снова, когда она закончится.'],
+  ['Installing Debian…', 'Instalando o Debian…', 'جارٍ تثبيت Debian…', 'Установка Debian…'],
   ['Not connected', 'Desconectado', 'غير متصل', 'Не подключено'],
   ['Disconnect', 'Desconectar', 'قطع الاتصال', 'Отключить'],
   ['Connect to open a shell on the phone.<br><span>Type <span>alpine</span> in the phone shell for Linux, or pick Alpine above.</span>', 'Conecte-se para abrir um shell no celular.<br><span>Digite <span>alpine</span> no shell do celular para entrar no Linux, ou escolha Alpine acima.</span>', 'اتصل لفتح طرفية على الهاتف.<br><span>اكتب <span>alpine</span> في طرفية الهاتف للدخول إلى Linux، أو اختر Alpine أعلاه.</span>', 'Подключитесь, чтобы открыть оболочку на телефоне.<br><span>Введите <span>alpine</span> в оболочке телефона, чтобы перейти в Linux, или выберите Alpine выше.</span>'],
@@ -6163,9 +6169,9 @@ async function termStart() {
   }
   term.fit.fit(); term.xterm.reset();
   const {cols, rows} = term.xterm;
-  const ws = term.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${apiBase()}terminal?cols=${cols}&rows=${rows}${term.kind === 'alpine' ? '&alpine=1' : ''}`);
+  const ws = term.ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}${apiBase()}terminal?cols=${cols}&rows=${rows}${term.kind === 'alpine' ? '&alpine=1' : term.kind === 'debian' ? '&debian=1' : ''}`);
   ws.binaryType = 'arraybuffer';
-  ws.onopen = () => { termState(term.kind === 'alpine' ? 'Connected to Alpine Linux' : 'Connected to the phone shell', true); term.xterm.focus(); };
+  ws.onopen = () => { termState(term.kind === 'alpine' ? 'Connected to Alpine Linux' : term.kind === 'debian' ? 'Connected to Debian' : 'Connected to the phone shell', true); term.xterm.focus(); };
   ws.onmessage = e => term.xterm.write(new Uint8Array(e.data));
   ws.onclose = e => {
     if (term.ws !== ws) return;
@@ -6174,6 +6180,13 @@ async function termStart() {
     term.xterm.write('\r\n\x1b[2m[session ended]\x1b[0m\r\n');
     if (tab === 'ssh') refresh();
   };
+}
+/** Debian is optional and downloaded on first use (about 30 MB); true once it is installed. */
+async function ensureDebian() {
+  if ((await api('ssh/debian')).installed) return true;
+  const a = await ask({title: 'Install Debian?', text: 'Debian is downloaded once (about 30 MB, 100 MB on disk) and then runs next to Alpine. The install runs as a job; connect again when it is done.', confirm: 'Install'});
+  if (a) await run(api('ssh/debian', {method: 'POST'}), 'Installing Debian…');
+  return false;
 }
 function termStop() { const ws = term.ws; term.ws = null; ws?.close(); termState('Disconnected', false); }
 function setSeg(b) { $$('button', b.parentElement).forEach(x => x.setAttribute('aria-pressed', x === b)); }
@@ -6896,7 +6909,10 @@ const ACT = {
   clearUploads() { files.uploads = []; drawTray(); },
   clearXfer() { xfer.watch = []; pollTransfers(); },
   termStart, termStop,
-  termKind(b) { setSeg(b); term.kind = b.dataset.kind; if (term.ws) { termStop(); termStart(); } },
+  async termKind(b) {
+    if (b.dataset.kind === 'debian') { try { if (!await ensureDebian()) return; } catch (e) { toast(e.message, true); return; } }
+    setSeg(b); term.kind = b.dataset.kind; if (term.ws) { termStop(); termStart(); }
+  },
   histKind(b) { setSeg(b); term.histKind = b.dataset.kind; $('#histList')._html = null; refresh(); },
   async removeKey(b) {
     const r = await ask({title: `Remove ${b.dataset.name}?`, text: 'It can no longer log in over SSH. Sessions already open stay open.', confirm: 'Remove', danger: true});

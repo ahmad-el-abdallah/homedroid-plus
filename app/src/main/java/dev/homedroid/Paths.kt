@@ -60,16 +60,17 @@ class Paths(ctx: Context) {
 
     /**
      * Startup file for interactive SSH shells (mksh reads $ENV). Defines `alpine`, which opens
-     * a shell inside Alpine, keeps a history of typed commands (unless [history] is off: logs
+     * a shell inside Alpine, `debian` (same, for the optional Debian), keeps a history of typed commands (unless [history] is off: logs
      * kept in memory only), then sources the user's own ~/.mkshrc.
      */
-    fun writeShellRc(alpineShell: String?, alpineRun: String?, history: Boolean = !LogStore.memoryOnly) {
+    fun writeShellRc(alpineShell: String?, alpineRun: String?, debianFunction: String = DebianCore.rcFunction(null, null), history: Boolean = !LogStore.memoryOnly) {
         val missing = "echo \"Alpine is not installed yet: install an app from the Apps screen.\""
         trimHistory()
         shellRc.writeText(
             "alias alpine='${alpineShell ?: missing}'\n" +
                 // A function rather than an alias, so `ssh phone torrent …` works too.
                 "alias tailscale='tailscale --socket=${File(root, "tailscale/tailscaled.sock").path}'\n" +
+                debianFunction +
                 "torrent() { ${alpineRun?.let { "$it /usr/local/bin/torrent \"\$@\"" } ?: missing}; }\n" +
                 (if (history) HISTORY_HOOK else "") +
                 "[ -f \"\$HOME/.mkshrc\" ] && . \"\$HOME/.mkshrc\"\n"

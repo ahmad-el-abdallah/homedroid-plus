@@ -8,9 +8,9 @@ import java.util.Base64
 
 /**
  * Dashboard API for SSH access: the authorized keys, the session log sshd writes, and the
- * command history of the phone's shell and of Alpine's.
+ * command history of the phone's shell and of Alpine's, and the optional Debian userland.
  */
-class SshAdmin(private val paths: Paths, private val alpine: Alpine) {
+class SshAdmin(private val paths: Paths, private val alpine: Alpine, private val debian: Debian) {
     private class Key(val line: String, val type: String, val blob: ByteArray, val comment: String) {
         val fingerprint = "SHA256:" + Base64.getEncoder().withoutPadding().encodeToString(MessageDigest.getInstance("SHA-256").digest(blob))
     }
@@ -35,12 +35,31 @@ class SshAdmin(private val paths: Paths, private val alpine: Alpine) {
                 }))
                 .put("alpine", jsonArray(tail(alpineHistory, 200).asReversed().map { JSONObject().put("command", it) }))
         )
+        r.method == "GET" && seg == listOf("debian") -> Response.json(JSONObject().put("installed", debian.installed))
+        r.method == "POST" && seg == listOf("debian") -> installDebian()
         r.method == "DELETE" && seg == listOf("history") -> {
             paths.shellHistory.delete()
             alpineHistory.delete()
             Response.ok()
         }
         else -> Response.error(404, "no such endpoint")
+    }
+
+    /** Queues the Debian install as a job behind any install already running; progress shows in the usual job panel. */
+    private fun installDebian(): Response {
+        if (debian.installed) return Response.json(JSONObject().put("installed", true))
+        val queued = ServerService.submitJob {
+            Jobs.begin("Installing Debian", "Debian")
+            val error = try {
+                debian.ensure(Jobs::line) { done, total -> Jobs.reportBytes(done, total) }
+                null
+            } catch (e: Exception) {
+                e.message ?: e.javaClass.simpleName
+            }
+            Jobs.clearProgress()
+            Jobs.finish(error)
+        }
+        return if (queued == null) Response.error(409, "start the server to install Debian") else Response.json(JSONObject().put("queued", true))
     }
 
     private fun keys(): List<Key> = paths.authorizedKeys.takeIf { it.exists() }?.readLines().orEmpty().mapNotNull(::parse)
