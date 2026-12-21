@@ -39,6 +39,11 @@ android {
     defaultConfig {
         // Hardware checks can run beside the release install without replacing its data.
         applicationId = if (providers.gradleProperty("cameraTest").orNull == "true") "dev.homedroid.cameratest" else "dev.homedroid"
+        // -PdevInstall=true: installs next to the release app (own data, own signature) as "Homedroid Dev".
+        // Both use port 8800, so run only one server at a time.
+        val devInstall = providers.gradleProperty("devInstall").orNull == "true"
+        if (devInstall) applicationId = "dev.homedroid.dev"
+        manifestPlaceholders["appLabel"] = if (devInstall) "Homedroid Dev" else "@string/app_name"
         minSdk = 26
         targetSdk = 36
         // Reserve ten Android version codes per release (2.0.1 = 20010, 0.9.9 = 9090).
