@@ -156,7 +156,11 @@ class Http(
                 val client = try {
                     server.accept()
                 } catch (_: IOException) {
-                    break
+                    // Closed by stop(): done. Anything else (out of file descriptors, an aborted
+                    // connection) is transient; ending the loop here left a dead listener.
+                    if (server.isClosed) break
+                    try { Thread.sleep(200) } catch (_: InterruptedException) { break }
+                    continue
                 }
                 clients.add(client)
                 try {

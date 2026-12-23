@@ -254,10 +254,39 @@ class ServerService : Service() {
         scheduler.scheduleWithFixedDelay({ runCatching { DeployOps(this, Paths(this)).refreshBalancer() } }, 1, AUTO_DEPLOY_MINUTES, TimeUnit.MINUTES)
         // Home-screen widgets, if any are placed. A failure must not cancel the schedule.
         scheduler.scheduleWithFixedDelay({ runCatching { StatusWidget.refresh(this) } }, 5, 60, TimeUnit.SECONDS)
+        // A listener that stops answering (dead accept thread, stuck workers) while the service still
+        // looks alive is restarted; the symptom is "running" on the phone but unreachable from the LAN.
+        scheduler.scheduleWithFixedDelay({ runCatching(::dashboardWatchdog) }, 60, 60, TimeUnit.SECONDS)
         // Scheduled module backups: only queues the job; it runs behind installs and updates. Stops with the server.
         scheduler.scheduleWithFixedDelay(::checkBackups, 45, BACKUP_CHECK_SECONDS, TimeUnit.SECONDS)
         // Opt-in automatic updates (both off by default); stops with the service like the other schedules.
         scheduler.scheduleWithFixedDelay(::autoUpdateTick, 90, 60, TimeUnit.SECONDS)
+    }
+
+    private var watchdogFails = 0
+    private var lastIp: String? = null
+
+    private fun dashboardWatchdog() {
+        if (stopping || !active) return
+        val ip = runCatching {
+            java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.name.startsWith("wlan") }
+                .flatMap { it.inetAddresses.toList() }.firstOrNull { it is java.net.Inet4Address }?.hostAddress
+        }.getOrNull()
+        if (ip != lastIp) { Jobs.line("watchdog: Wi-Fi address ${lastIp ?: "none"} -> ${ip ?: "none"}"); lastIp = ip }
+        val port = Config(this).dashboardPort
+        val ok = try {
+            val c = java.net.URL("http://127.0.0.1:$port/").openConnection() as java.net.HttpURLConnection
+            c.connectTimeout = 4000; c.readTimeout = 6000
+            c.responseCode > 0
+        } catch (_: Exception) { false }
+        if (ok) { watchdogFails = 0; return }
+        if (++watchdogFails < 2) return
+        watchdogFails = 0
+        Jobs.line("watchdog: dashboard on port $port not answering, restarting it")
+        runCatching { dashboard?.stop() }
+        dashboard = Dashboard(this).also {
+            try { it.start() } catch (e: java.io.IOException) { Jobs.line("watchdog: dashboard could not start: ${e.message}") }
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
