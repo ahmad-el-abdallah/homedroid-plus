@@ -266,7 +266,33 @@ class ServerService : Service() {
     private var watchdogFails = 0
     private var lastIp: String? = null
 
+    private var gatewayFails = 0
+    private var lastWifiReset = 0L
+
+    /**
+     * Keeps the router's table entry for this phone fresh and notices a Wi-Fi link that went stale
+     * while the app still looks fine. A refused connection counts as an answer (the router replied);
+     * only silence counts as a failure. After three silent minutes, root toggles Wi-Fi (at most every 10 min).
+     */
+    private fun gatewayKeepAlive() {
+        @Suppress("DEPRECATION")
+        val gw = getSystemService(WifiManager::class.java).dhcpInfo?.gateway ?: return
+        if (gw == 0) return
+        val host = java.net.InetAddress.getByAddress(byteArrayOf(gw.toByte(), (gw shr 8).toByte(), (gw shr 16).toByte(), (gw shr 24).toByte()))
+        val answered = try {
+            java.net.Socket().use { it.connect(java.net.InetSocketAddress(host, 80), 2500) }; true
+        } catch (_: java.net.ConnectException) { true } catch (_: Exception) { false }
+        if (answered) { gatewayFails = 0; return }
+        if (++gatewayFails < 3) return
+        val now = System.currentTimeMillis()
+        if (now - lastWifiReset < 10 * 60_000L) return
+        lastWifiReset = now; gatewayFails = 0
+        Jobs.line("watchdog: router ${host.hostAddress} not answering, toggling Wi-Fi (root)")
+        runCatching { Root.get(this).run("svc wifi disable; sleep 3; svc wifi enable") }
+    }
+
     private fun dashboardWatchdog() {
+        runCatching(::gatewayKeepAlive)
         if (stopping || !active) return
         val ip = runCatching {
             java.net.NetworkInterface.getNetworkInterfaces().toList().filter { it.name.startsWith("wlan") }
